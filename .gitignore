@@ -19,8 +19,9 @@ venv/
 data/
 
 # Model artifacts
-artifacts/
 *.pkl
+artifacts/*
+!artifacts/model.pkl
 
 # MLflow
 mlruns/
