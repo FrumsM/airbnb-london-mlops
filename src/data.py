@@ -26,3 +26,19 @@ def read_data(s3, bucket, key, local_path=None):
         df = pd.read_csv(local_path)
 
     return df
+
+def prepare_data(df):
+    """Drop duplicates and  provides snapshot_date to datetime format"""
+    df = df.drop_duplicates().copy()
+    df["snapshot_date"] = pd.to_datetime(df["snapshot_date"])
+
+    return df
+
+
+def temporal_split(df):
+    """Split data into train, val, test"""
+    train = df.loc[df["snapshot_date"].eq("2026-03-21")].copy()
+    val = df.loc[df["snapshot_date"].eq("2026-06-19")].copy()
+    test = df.loc[df["snapshot_date"].eq("2026-09-17")].copy()
+
+    return train, val, test
