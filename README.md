@@ -31,12 +31,14 @@ airbnb-london-mlops/
 │   ├── data.py
 │   ├── preprocessing.py
 │   ├── pipeline.py
-│   └── train.py
+│   ├── train.py
+│   └── api.py
 ├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── compose.yaml
 ├── Dockerfile
+├── Dockerfile.api
 ├── LICENSE
 ├── README.md
 └── requirements.txt
@@ -52,7 +54,7 @@ airbnb-london-mlops/
 | Object storage | S3, boto3 |
 | Experiment tracking | MLflow |
 | Containerization | Docker, Docker Compose |
-| Model serving | FastAPI |
+| Model serving | FastAPI, Uvicorn |
 | Testing | pytest |
 | Continuous integration | GitHub Actions |
 | Visualization | Matplotlib, Streamlit |
@@ -147,6 +149,84 @@ on the host machine through a Docker bind mount.
 
 S3 credentials are passed through environment variables
 at runtime and are not included in the Docker image.
+
+### Local API
+
+After training the model, start the API from the project root:
+
+```bash
+uvicorn src.api:app --host 127.0.0.1 --port 8000
+```
+
+The API loads the trained pipeline from `artifacts/model.pkl`
+at startup without retraining.
+
+### Docker API and Docker Compose
+
+Build the images and start both services:
+
+```bash
+docker compose up --build
+```
+
+Docker Compose manages two services:
+
+- `train` — loads data from S3, trains and evaluates the model,
+  saves the fitted pipeline, and exits with code 0.
+- `api` — starts after successful completion of the training
+  service and loads the saved pipeline for inference.
+
+Both services share the `artifacts/` directory through a Docker
+bind mount. The API accesses the model artifact in read-only mode.
+
+The API is available at http://localhost:8000.
+
+Interactive API documentation (Swagger UI):
+http://localhost:8000/docs.
+
+#### Example Prediction Request
+
+Endpoint: `POST /predict`
+
+Request body:
+
+```json
+{
+  "latitude": 51.5074,
+  "longitude": -0.1278,
+  "accommodates": 2,
+  "bathrooms": 1,
+  "bedrooms": 1,
+  "beds": 1,
+  "minimum_nights": 2,
+  "neighbourhood_cleansed": "Westminster",
+  "property_type": "Entire rental unit",
+  "room_type": "Entire home/apt"
+}
+```
+
+Example response (HTTP 200):
+
+```json
+{
+  "prediction": 273.9
+}
+```
+
+The API returns the predicted nightly rental price in GBP.
+The prediction value above is illustrative.
+
+All preprocessing and feature engineering steps are performed
+automatically by the saved pipeline.
+
+#### Stop the Services
+
+```bash
+docker compose down
+```
+
+The trained pipeline remains in the local `artifacts/` directory
+after the containers are removed.
 
 ## License
 
