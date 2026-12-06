@@ -8,21 +8,60 @@ The project aims to build a reproducible machine learning workflow covering data
 
 ## Dataset
 
-The project uses publicly available London Airbnb listings provided by Inside Airbnb.
+The project uses Inside Airbnb data for London, collected across three snapshots in 2026.
 
 - **Source:** Inside Airbnb
-- **Location:** London, United Kingdom
-- **Data type:** Structured tabular data
-- **Data storage:** S3-compatible object storage
+- **Task:** Regression
+- **Target:** `price`
+- **Original dataset:** 20,151 observations
+- **Dataset after duplicate removal:** 19,191 observations
+- **Input features:** 10
 
-The source data is accessed directly from S3 using boto3.
+The dataset is loaded directly from S3 using `boto3`.
+
+### Data Split
+
+A chronological split is used instead of random sampling.
+
+| Dataset | Snapshot date | Observations |
+|---|---|---:|
+| Train | 2026-03-21 | 5,724 |
+| Validation | 2026-06-19 | 6,846 |
+| Test | 2026-09-17 | 6,621 |
+
+The model and preprocessing transformations are fitted exclusively on the training set. The validation set is used for model selection, while the test set is reserved for final evaluation.
+
+## Model and Evaluation
+
+The final model is a CatBoostRegressor with logarithmic target transformation, integrated into a scikit-learn Pipeline.
+
+The Pipeline includes:
+
+- Missing value imputation
+- Feature engineering
+- One-hot encoding of categorical features
+- CatBoost regression with logarithmic target transformation
+
+The model is trained on the full training dataset without target-based outlier filtering.
+
+### Model Performance
+
+| Metric | Validation | Test |
+|---|---:|---:|
+| MAE | 88.8802 | 82.2460 |
+| RMSE | 349.7251 | 378.1700 |
+| R² | 0.4068 | 0.3485 |
+
+The reported metrics were reproduced in Jupyter Notebook, local Python training, and Docker-based training.
+
+The trained Pipeline is serialized using `pickle` and saved to `artifacts/model.pkl` for subsequent inference through the FastAPI service.
 
 ## Project Structure
 
 ```text
 airbnb-london-mlops/
-├── artifacts/
-│   └── model.pkl
+├── artifacts/              # Generated during training
+│   └── model.pkl           # Serialized Pipeline
 ├── notebooks/
 │   ├── 01_training.ipynb
 │   └── 02_pipeline.ipynb
@@ -98,7 +137,7 @@ Create a local `.env` file using `.env.example` as a template and provide the re
 | `AWS_DEFAULT_REGION` | S3 region |
 | `S3_ENDPOINT_URL` | S3-compatible storage endpoint |
 | `S3_BUCKET_NAME` | S3 bucket name |
-| `S3_OBJECT_KEY` | Dataset object key |
+| `S3_OBJECT_KEY` | Dataset object key containing all three 2026 snapshots |
 
 The `.env` file must not be committed to the repository.
 
@@ -209,7 +248,7 @@ Example response (HTTP 200):
 
 ```json
 {
-  "prediction": 273.9
+  "prediction": 281.7
 }
 ```
 

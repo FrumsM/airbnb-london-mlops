@@ -4,10 +4,9 @@ from pathlib import Path
 
 import boto3
 from dotenv import load_dotenv
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import r2_score, root_mean_squared_error, mean_absolute_error
 
-from src.data import read_data
+from src.data import read_data, prepare_data, temporal_split
 from src.pipeline import build_pipeline
 
 
@@ -31,47 +30,47 @@ def main():
 
     print(f"Dataset shape: {df.shape}")
 
-    # 2. Train/test split
-    X = df.drop(columns=["listing_id", "snapshot_date", "price"])
-    y = df["price"]
+    # 2. Preparing and Train/val/test split
+    df = prepare_data(df)
+    
+    df_train, df_val, df_test = temporal_split(df)
+    
+    drop_cols = ["listing_id", "snapshot_date", "price"]
+    
+    X_train = df_train.drop(columns=drop_cols)
+    y_train = df_train["price"]
+    
+    X_val = df_val.drop(columns=drop_cols)
+    y_val = df_val["price"]
+    
+    X_test = df_test.drop(columns=drop_cols)
+    y_test = df_test["price"]
+    
+    print(f"Train: {X_train.shape}")
+    print(f"Validation: {X_val.shape}")
+    print(f"Test: {X_test.shape}")
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42
-    )
-
-    # 3. Outlier filtering
-    threshold = y_train.quantile(0.99)
-
-    train_mask = y_train <= threshold
-    test_mask = y_test <= threshold
-
-    X_train_filtered = X_train.loc[train_mask]
-    y_train_filtered = y_train.loc[train_mask]
-
-    X_test_filtered = X_test.loc[test_mask]
-    y_test_filtered = y_test.loc[test_mask]
-
-    print(f"Threshold: {threshold:.2f}")
-    print(f"Train removed: {(~train_mask).sum()}")
-    print(f"Test removed: {(~test_mask).sum()}")
-
-    # 4. Pipeline training
-    numeric_columns = X_train_filtered.select_dtypes(
+    # 3. Pipeline training
+    numeric_columns = X_train.select_dtypes(
         include="number"
     ).columns.tolist()
-
+    
     pipeline = build_pipeline(numeric_columns)
+    pipeline.fit(X_train, y_train)
 
-    pipeline.fit(X_train_filtered, y_train_filtered)
+    # 4. Model evaluation
+    for name, X, y in [
+        ("Validation", X_val, y_val),
+        ("Test", X_test, y_test)
+    ]:
+        y_pred = pipeline.predict(X)
+    
+        print(f"\n{name} metrics:")
+        print(f"MAE:  {mean_absolute_error(y, y_pred):.4f}")
+        print(f"RMSE: {root_mean_squared_error(y, y_pred):.4f}")
+        print(f"R²:   {r2_score(y, y_pred):.4f}")
 
-    # 5. Model evaluation
-    y_pred = pipeline.predict(X_test_filtered)
-
-    print(f"MAE:  {mean_absolute_error(y_test_filtered, y_pred):.4f}")
-    print(f"RMSE: {root_mean_squared_error(y_test_filtered, y_pred):.4f}")
-    print(f"R²:   {r2_score(y_test_filtered, y_pred):.4f}")
-
-    # 6. Model serialization
+    # 5. Model serialization
     model_path = Path("artifacts/model.pkl")
     model_path.parent.mkdir(parents=True, exist_ok=True)
 
