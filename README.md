@@ -19,24 +19,36 @@ The source data is accessed directly from S3 using boto3.
 
 ## Project Structure
 
-```
+```text
 airbnb-london-mlops/
-├── notebooks/           # ML experiments and research
-├── src/                 # Reusable Python modules
-├── .env.example         # Environment configuration template
-├── .gitignore           # Git exclusion rules
-├── LICENSE              # Project license
-├── README.md            # Project documentation
-└── requirements.txt     # Python dependencies
+├── artifacts/
+│   └── model.pkl
+├── notebooks/
+│   ├── 01_training.ipynb
+│   └── 02_pipeline.ipynb
+├── src/
+│   ├── __init__.py
+│   ├── data.py
+│   ├── preprocessing.py
+│   ├── pipeline.py
+│   └── train.py
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── compose.yaml
+├── Dockerfile
+├── LICENSE
+├── README.md
+└── requirements.txt
 ```
 
 ## Tech Stack
 
 | Component | Technology |
 |---|---|
-| Programming language | Python |
+| Programming language | Python 3.13 |
 | Data processing | NumPy, pandas |
-| Machine learning | scikit-learn |
+| Machine learning | scikit-learn, CatBoost |
 | Object storage | S3, boto3 |
 | Experiment tracking | MLflow |
 | Containerization | Docker, Docker Compose |
@@ -87,6 +99,54 @@ Create a local `.env` file using `.env.example` as a template and provide the re
 | `S3_OBJECT_KEY` | Dataset object key |
 
 The `.env` file must not be committed to the repository.
+
+## Usage
+
+### Local Training
+
+Run the training pipeline from the project root:
+
+```bash
+python -m src.train
+```
+
+The script automatically loads data from S3, preprocesses
+features, trains the model, evaluates its performance,
+and saves the fitted pipeline to `artifacts/model.pkl`.
+
+### Docker Batch Training
+
+Prerequisites:
+- Docker
+- Docker Compose
+- Configured `.env` file with S3 credentials
+
+Build the image and run the training container:
+
+```bash
+docker compose up --build --exit-code-from train train
+```
+
+Check the container status:
+
+```bash
+docker compose ps -a
+```
+
+View training logs:
+
+```bash
+docker compose logs train
+```
+
+The training container performs the entire ML workflow
+and exits with code 0 upon successful completion.
+
+The trained pipeline is saved to `artifacts/model.pkl`
+on the host machine through a Docker bind mount.
+
+S3 credentials are passed through environment variables
+at runtime and are not included in the Docker image.
 
 ## License
 
