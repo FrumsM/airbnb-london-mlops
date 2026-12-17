@@ -64,7 +64,8 @@ airbnb-london-mlops/
 │   └── model.pkl           # Serialized Pipeline
 ├── notebooks/
 │   ├── 01_training.ipynb
-│   └── 02_pipeline.ipynb
+│   ├── 02_pipeline.ipynb
+│   └── 03_mlflow.ipynb
 ├── src/
 │   ├── __init__.py
 │   ├── data.py
@@ -154,6 +155,27 @@ python -m src.train
 The script automatically loads data from S3, preprocesses
 features, trains the model, evaluates its performance,
 and saves the fitted pipeline to `artifacts/model.pkl`.
+
+### MLflow Experiment Tracking
+
+Launch Jupyter Notebook from the project root:
+
+```bash
+jupyter notebook
+```
+
+Open `notebooks/03_mlflow.ipynb` and execute all cells.
+
+The notebook:
+
+* Loads data from S3 and performs temporal data splitting.
+* Trains two CatBoost configurations with different hyperparameters.
+* Logs model parameters, validation and test metrics, and trained pipelines.
+* Compares experiment runs using `mlflow.search_runs()`.
+
+Experiment metadata is stored locally in the SQLite database (`mlflow.db`).
+
+No separate MLflow Tracking Server is required.
 
 ### Docker Batch Training
 

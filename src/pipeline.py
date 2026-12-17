@@ -9,7 +9,7 @@ from catboost import CatBoostRegressor
 from src.preprocessing import preproc, feature_engineering
 
 
-def build_pipeline(numeric_columns):
+def build_pipeline(numeric_columns, **model_params):
 
     fill_beds_transformer = FunctionTransformer(preproc)
 
@@ -39,7 +39,8 @@ def build_pipeline(numeric_columns):
         regressor=CatBoostRegressor(
             verbose=False,
             random_seed=42,
-            allow_writing_files=False
+            allow_writing_files=False,
+            **model_params
         ),
         func=np.log1p,
         inverse_func=np.expm1
