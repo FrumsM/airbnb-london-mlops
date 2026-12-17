@@ -9,3 +9,5 @@ catboost
 fastapi
 uvicorn
 mlflow
+pytest
+httpx

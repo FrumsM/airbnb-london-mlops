@@ -73,6 +73,13 @@ airbnb-london-mlops/
 │   ├── pipeline.py
 │   ├── train.py
 │   └── api.py
+├── tests/
+│   ├── __init__.py
+│   ├── conftest.py
+│   ├── test_data.py
+│   ├── test_pipeline.py
+│   ├── test_serialization.py
+│   └── test_api.py
 ├── .dockerignore
 ├── .env.example
 ├── .gitignore
@@ -244,6 +251,25 @@ The API is available at http://localhost:8000.
 
 Interactive API documentation (Swagger UI):
 http://localhost:8000/docs.
+
+### Automated Testing
+
+Run all tests from the project root:
+
+```bash
+pytest -v
+```
+
+The test suite covers:
+
+- Data loading and preparation.
+- Preprocessing and feature engineering.
+- Pipeline predictions.
+- Model serialization and deserialization.
+- FastAPI prediction endpoint.
+
+Tests use synthetic data and mock objects. No S3 access,
+full model training, or running Docker containers are required.
 
 #### Example Prediction Request
 
