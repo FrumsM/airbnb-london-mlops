@@ -76,6 +76,7 @@ airbnb-london-mlops/
 │   ├── pipeline.py
 │   ├── train.py
 │   ├── generate_predictions.py
+│   ├── app.py
 │   └── api.py
 ├── tests/
 │   ├── __init__.py
