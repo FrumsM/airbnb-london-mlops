@@ -11,3 +11,5 @@ uvicorn
 mlflow
 pytest
 httpx
+streamlit
+plotly
