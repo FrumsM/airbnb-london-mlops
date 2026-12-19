@@ -60,6 +60,9 @@ The trained Pipeline is serialized using `pickle` and saved to `artifacts/model.
 
 ```text
 airbnb-london-mlops/
+├── .github/             
+│   └── workflows/
+│   	└── tests.yml       
 ├── artifacts/              # Generated during training
 │   └── model.pkl           # Serialized Pipeline
 ├── notebooks/
@@ -270,6 +273,19 @@ The test suite covers:
 
 Tests use synthetic data and mock objects. No S3 access,
 full model training, or running Docker containers are required.
+
+### Continuous Integration
+
+GitHub Actions automatically runs the test suite on every push
+and pull request.
+
+The CI workflow:
+- Sets up Ubuntu 24.04 and Python 3.13.9.
+- Installs project dependencies.
+- Runs all tests using pytest.
+
+No Docker containers, S3 credentials, MLflow server,
+or full model training are required.
 
 #### Example Prediction Request
 
